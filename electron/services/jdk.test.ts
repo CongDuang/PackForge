@@ -129,7 +129,7 @@ describe('upsertJdkInstall / afterRemoveJdk', () => {
 describe('UI copy bans', () => {
   it('keeps JDK page and service free of banned phrases', () => {
     const files = [
-      path.join(import.meta.dirname, '../../src/pages/JdkPage.tsx'),
+      path.join(import.meta.dirname, '../../src/components/JdkSettingsSection.tsx'),
       path.join(import.meta.dirname, '../../src/components/JdkSelect.tsx'),
       path.join(import.meta.dirname, './jdk.ts'),
     ]

@@ -1,10 +1,10 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { PROJECT_REPO_URL } from '../../src/shared/about.ts'
 import { appError } from '../../src/shared/errors'
 import { INVOKE_METHODS, invokeChannel, type InvokeMethod } from '../../src/shared/channels'
 import { err, ok, type Result } from '../../src/shared/result'
 import { listModules } from '../services/modules'
 import {
-  pinRecentProjectInList,
   removeRecentProjectFromList,
   upsertRecentProject,
   validateProject,
@@ -93,11 +93,6 @@ const handlers: Record<InvokeMethod, Handler> = {
     void import('../menu').then((m) => m.rebuildApplicationMenu())
     return ok(undefined)
   },
-  pinRecentProject: (id, pinned) => {
-    setRecentProjects(pinRecentProjectInList(getRecentProjects(), String(id ?? ''), Boolean(pinned)))
-    void import('../menu').then((m) => m.rebuildApplicationMenu())
-    return ok(undefined)
-  },
   listModules: (projectPath) => listModules(String(projectPath ?? '')),
   discoverVariants: (projectPath, module, jdkId) =>
     discoverVariants(
@@ -161,6 +156,10 @@ const handlers: Record<InvokeMethod, Handler> = {
     const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     if (!win) return err(appError('E_COPY_FAILED', '没有可调试的窗口'))
     win.webContents.toggleDevTools()
+    return ok(undefined)
+  },
+  openProjectRepo: () => {
+    void shell.openExternal(PROJECT_REPO_URL)
     return ok(undefined)
   },
   listAdbDevices: async (projectPath) => {

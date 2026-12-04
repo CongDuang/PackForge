@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import JdkSettingsSection from '../components/JdkSettingsSection'
 import Button from '../components/ui/Button'
+import IconButton from '../components/ui/IconButton'
 import TextField from '../components/ui/TextField'
 import Toggle from '../components/ui/Toggle'
-import { PRIVACY_POINTS, PRODUCT_NAME, PRODUCT_SLOGAN } from '../shared/about'
+import { PRIVACY_POINTS, PRODUCT_NAME, PRODUCT_SLOGAN, PROJECT_REPO_URL } from '../shared/about'
 import { clampVariantDiscoverTimeoutSec, type AppSettings, type ThemePreference } from '../shared/types'
 import { useWorkbenchStore } from '../store/workbenchStore'
 import { notifyThemeChanged } from '../theme'
@@ -11,6 +13,7 @@ const SAVE_DEBOUNCE_MS = 400
 
 const SETTINGS_SECTIONS = [
   { id: 'settings-appearance', label: '外观' },
+  { id: 'settings-jdk', label: 'JDK' },
   { id: 'settings-env', label: '环境' },
   { id: 'settings-about', label: '关于' },
 ] as const
@@ -21,7 +24,11 @@ function packforgeApi() {
   return window.packforge
 }
 
-export default function SettingsPage() {
+type SettingsPageProps = {
+  onClose: () => void
+}
+
+export default function SettingsPage({ onClose }: SettingsPageProps) {
   const [sdkPath, setSdkPath] = useState('')
   const [gradleUserHome, setGradleUserHome] = useState('')
   const [allowFallback, setAllowFallback] = useState(false)
@@ -30,7 +37,7 @@ export default function SettingsPage() {
   const [theme, setTheme] = useState<ThemePreference>('system')
   const [activeSection, setActiveSection] = useState<SettingsSectionId>('settings-appearance')
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
-  const pageRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const versionClickRef = useRef({ count: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined })
 
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -156,7 +163,15 @@ export default function SettingsPage() {
   }, [])
 
   useEffect(() => {
-    const root = pageRef.current?.parentElement
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  useEffect(() => {
+    const root = scrollRef.current
     if (!root) return
     const nodes = SETTINGS_SECTIONS.map((item) => document.getElementById(item.id)).filter(
       (node): node is HTMLElement => node instanceof HTMLElement,
@@ -259,53 +274,71 @@ export default function SettingsPage() {
   }
 
   return (
-    <div ref={pageRef} className="flex w-full max-w-none gap-6">
-      <nav aria-label="设置目录" className="sticky top-0 flex w-28 shrink-0 flex-col gap-1 self-start">
-        {SETTINGS_SECTIONS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => jumpToSection(item.id)}
-            className={[
-              'cursor-pointer rounded px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
-              activeSection === item.id
-                ? 'bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] font-medium text-[var(--accent)]'
-                : 'text-[var(--text-muted)] hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]',
-            ].join(' ')}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-      <div className="min-w-0 flex-1 space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold text-[var(--text-primary)]">设置</h1>
-          <p className="mt-2 select-none text-sm leading-6 text-[var(--text-muted)]">
-            配置外观、Android SDK 路径与高级 Gradle 参数。更改写入本机，不改工程文件。
-          </p>
-        </div>
-        {notice ? (
-          <p
-            role="status"
-            className={[
-              'shrink-0 pt-1 text-sm',
-              notice.kind === 'ok' ? 'text-[var(--accent)]' : 'text-[var(--danger)]',
-            ].join(' ')}
-          >
-            {notice.text}
-          </p>
-        ) : null}
-      </div>
-
-      {loadError ? (
-        <p className="text-sm text-[var(--danger)]">无法读取设置：{loadError}</p>
-      ) : null}
-
-      <section
-        id="settings-appearance"
-        className="scroll-mt-4 space-y-4 rounded-md border border-[var(--border)] bg-[var(--bg-panel)] p-4"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-dialog-title"
+        className="flex h-[min(80vh,720px)] w-[min(92vw,960px)] flex-col overflow-hidden rounded-md border border-[var(--border)] bg-[var(--bg-base)] shadow-lg"
       >
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4">
+          <div className="min-w-0">
+            <h1 id="settings-dialog-title" className="text-lg font-semibold text-[var(--text-primary)]">
+              设置
+            </h1>
+            <p className="mt-1 select-none text-sm leading-6 text-[var(--text-muted)]">
+              配置外观、JDK、Android SDK 与高级 Gradle 参数。更改写入本机，不改工程文件。
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {notice ? (
+              <p
+                role="status"
+                className={[
+                  'text-sm',
+                  notice.kind === 'ok' ? 'text-[var(--accent)]' : 'text-[var(--danger)]',
+                ].join(' ')}
+              >
+                {notice.text}
+              </p>
+            ) : null}
+            <IconButton icon="close" label="关闭" onClick={onClose} />
+          </div>
+        </div>
+
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto px-5 py-4">
+          <div className="flex gap-6">
+            <nav aria-label="设置目录" className="sticky top-0 flex w-28 shrink-0 flex-col gap-1 self-start">
+              {SETTINGS_SECTIONS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => jumpToSection(item.id)}
+                  className={[
+                    'cursor-pointer rounded px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+                    activeSection === item.id
+                      ? 'bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] font-medium text-[var(--accent)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-panel)] hover:text-[var(--text-primary)]',
+                  ].join(' ')}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+            <div className="min-w-0 flex-1 space-y-6">
+              {loadError ? (
+                <p className="text-sm text-[var(--danger)]">无法读取设置：{loadError}</p>
+              ) : null}
+
+              <section
+                id="settings-appearance"
+                className="scroll-mt-4 space-y-4 rounded-md border border-[var(--border)] bg-[var(--bg-panel)] p-4"
+              >
         <h2 className="text-sm font-medium text-[var(--text-primary)]">外观</h2>
         <p className="select-none text-xs leading-5 text-[var(--text-muted)]">
           浅色、深色或跟随系统。默认跟随系统。
@@ -334,6 +367,8 @@ export default function SettingsPage() {
           ))}
         </div>
       </section>
+
+              <JdkSettingsSection />
 
       <section
         id="settings-env"
@@ -481,12 +516,34 @@ export default function SettingsPage() {
         >
           版本 {__APP_VERSION__}
         </button>
+        <a
+          href={PROJECT_REPO_URL}
+          title={PROJECT_REPO_URL}
+          className="mt-3 flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none hover:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          onClick={(event) => {
+            event.preventDefault()
+            const api = packforgeApi()
+            if (!api) {
+              window.open(PROJECT_REPO_URL, '_blank', 'noopener,noreferrer')
+              return
+            }
+            void api.openProjectRepo()
+          }}
+        >
+          <span className="shrink-0">GitHub</span>
+          <span className="min-w-0 truncate font-mono text-xs text-[var(--text-muted)]">
+            {PROJECT_REPO_URL.replace(/^https?:\/\//, '')}
+          </span>
+        </a>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs leading-5 text-[var(--text-muted)] select-none">
           {PRIVACY_POINTS.map((point) => (
             <li key={point}>{point}</li>
           ))}
         </ul>
       </section>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

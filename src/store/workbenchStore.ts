@@ -59,7 +59,6 @@ type WorkbenchState = {
   logExpanded: boolean
   logHeight: number
   artifacts: ArtifactItem[]
-  artifactsExpanded: boolean
   selectedArtifactPaths: string[]
   showAllArtifacts: boolean
   cleanBeforeBuild: boolean
@@ -96,7 +95,6 @@ type WorkbenchState = {
   setLogExpanded: (expanded: boolean) => void
   setLogHeight: (height: number) => void
   setArtifacts: (items: ArtifactItem[]) => void
-  setArtifactsExpanded: (expanded: boolean) => void
   setSelectedArtifactPaths: (paths: string[] | ((prev: string[]) => string[])) => void
   setShowAllArtifacts: (show: boolean) => void
   setCleanBeforeBuild: (clean: boolean) => void
@@ -142,7 +140,6 @@ export const useWorkbenchStore = create<WorkbenchState>((set) => ({
   logExpanded: false,
   logHeight: DEFAULT_LOG_HEIGHT,
   artifacts: [],
-  artifactsExpanded: false,
   selectedArtifactPaths: [],
   showAllArtifacts: false,
   cleanBeforeBuild: readCleanBeforeBuild(),
@@ -195,7 +192,6 @@ export const useWorkbenchStore = create<WorkbenchState>((set) => ({
   setLogExpanded: (logExpanded) => set({ logExpanded }),
   setLogHeight: (logHeight) => set({ logHeight }),
   setArtifacts: (artifacts) => set({ artifacts }),
-  setArtifactsExpanded: (artifactsExpanded) => set({ artifactsExpanded }),
   setSelectedArtifactPaths: (selectedArtifactPaths) =>
     set((state) => ({
       selectedArtifactPaths:
@@ -212,7 +208,17 @@ export const useWorkbenchStore = create<WorkbenchState>((set) => ({
   setBanner: (banner) => set({ banner }),
   setArtifactNotice: (artifactNotice) => set({ artifactNotice }),
   setSettingsAnchor: (settingsAnchor) => set({ settingsAnchor }),
-  clearLogs: () => set((state) => ({ logLines: [], ...withoutBuildSuccess(state) })),
+  clearLogs: () =>
+    set((state) => {
+      const finished =
+        state.buildStatus === 'succeeded' ||
+        state.buildStatus === 'failed' ||
+        state.buildStatus === 'cancelled'
+      return {
+        logLines: [],
+        ...(finished ? { buildStatus: 'idle' as const, banner: null, lastError: null } : {}),
+      }
+    }),
   appendLogBatch: (batch) =>
     set((state) => {
       const next = [...state.logLines, ...batch]

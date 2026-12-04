@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
+import { formatDateTime } from '../shared/formatDateTime'
 import type { ArtifactItem } from '../shared/types'
+import PathHeadClamp from './PathHeadClamp'
 import Button from './ui/Button'
 import IconButton from './ui/IconButton'
 
@@ -17,7 +19,6 @@ type ArtifactsPanelProps = {
   showAll: boolean
   busy?: boolean
   notice?: string
-  onCollapse: () => void
   onToggleShowAll: (next: boolean) => void
   onSelectionChange: (paths: string[]) => void
   onRefresh: () => void
@@ -32,7 +33,6 @@ export default function ArtifactsPanel({
   showAll,
   busy,
   notice,
-  onCollapse,
   onToggleShowAll,
   onSelectionChange,
   onRefresh,
@@ -65,13 +65,10 @@ export default function ArtifactsPanel({
         <div className="min-w-0">
           <h2 className="text-sm font-medium text-[var(--text-primary)]">产物</h2>
           <p className="mt-1 select-none text-xs leading-5 text-[var(--text-muted)]">
-            仅列出 APK / AAB / mapping.txt。勾选后可复制到文件夹（不做拖出）。
+            仅列出 APK / AAB / mapping.txt。勾选后可复制到文件夹。
           </p>
         </div>
-        <div className="flex shrink-0 gap-2">
-          <IconButton disabled={busy} icon="refresh" label="刷新" onClick={onRefresh} />
-          <IconButton icon="collapse" label="折叠" onClick={onCollapse} />
-        </div>
+        <IconButton disabled={busy} icon="refresh" label="刷新" onClick={onRefresh} />
       </div>
 
       <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-[var(--text-muted)] select-none">
@@ -83,16 +80,16 @@ export default function ArtifactsPanel({
         显示该模块全部产物
       </label>
 
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button disabled={items.length === 0} onClick={selectAll}>
-          全选
-        </Button>
-        <Button disabled={items.length === 0} onClick={invert}>
-          反选
-        </Button>
-        <Button disabled={!hasSelection} onClick={onCopyToFolder}>
-          复制到文件夹
-        </Button>
+      <div className="mt-2 flex gap-2">
+        <IconButton tone="accent" icon="selectAll" label="全选" disabled={items.length === 0} onClick={selectAll} />
+        <IconButton tone="warn" icon="invert" label="反选" disabled={items.length === 0} onClick={invert} />
+        <IconButton
+          tone="primary"
+          icon="folderIn"
+          label="复制到文件夹"
+          disabled={!hasSelection}
+          onClick={onCopyToFolder}
+        />
       </div>
 
       <div className="mt-3 min-h-0 flex-1 space-y-2 overflow-auto">
@@ -102,32 +99,37 @@ export default function ArtifactsPanel({
           items.map((item) => (
             <label
               key={item.path}
-              className="flex cursor-pointer gap-2 rounded border border-[var(--border)]/80 bg-[var(--bg-base)]/30 p-2 text-xs"
+              className={[
+                'relative block cursor-pointer rounded-md border p-2.5 pl-8 text-xs',
+                selected.has(item.path)
+                  ? 'border-[var(--accent)]/70 bg-[color-mix(in_srgb,var(--accent)_10%,var(--bg-base))]'
+                  : 'border-[var(--border)]/80 bg-[var(--bg-base)]/40',
+              ].join(' ')}
             >
               <input
                 type="checkbox"
-                className="mt-0.5"
+                className="absolute top-2.5 left-2.5"
                 checked={selected.has(item.path)}
                 onChange={() => toggle(item.path)}
               />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+              <div className="min-w-0">
+                <div className="flex items-start justify-between gap-2">
                   <span className="rounded bg-[var(--accent-dim)]/30 px-1.5 py-0.5 text-[10px] uppercase text-[var(--accent)]">
                     {item.type}
                   </span>
-                  <span className="truncate font-medium text-[var(--text-primary)]">
-                    {item.path.split(/[/\\]/).pop()}
-                  </span>
+                  <span className="shrink-0 text-[11px] text-[var(--text-muted)]">{formatSize(item.size)}</span>
                 </div>
-                <p className="mt-1 truncate text-[11px] text-[var(--text-muted)]">{item.path}</p>
-                <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                  {formatSize(item.size)} · {new Date(item.mtime).toLocaleString()}
+                <p className="mt-1.5 break-all font-medium leading-5 text-[var(--text-primary)]">
+                  {item.path.split(/[/\\]/).pop()}
                 </p>
-                <div className="mt-1 flex gap-3">
+                <PathHeadClamp text={item.path} className="mt-1" />
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  {formatDateTime(item.mtime)}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
                   {item.type === 'apk' ? (
-                    <button
-                      type="button"
-                      className="cursor-pointer text-[11px] text-[var(--accent)] underline-offset-2 hover:underline"
+                    <Button
+                      className="px-2.5 py-1.5 text-xs"
                       onClick={(e) => {
                         e.preventDefault()
                         e.stopPropagation()
@@ -135,18 +137,18 @@ export default function ArtifactsPanel({
                       }}
                     >
                       安装
-                    </button>
+                    </Button>
                   ) : null}
-                  <button
-                    type="button"
-                    className="cursor-pointer text-[11px] text-[var(--accent)] underline-offset-2 hover:underline"
+                  <Button
+                    className="px-2.5 py-1.5 text-xs"
                     onClick={(e) => {
                       e.preventDefault()
+                      e.stopPropagation()
                       onReveal(item.path)
                     }}
                   >
                     {revealLabel}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </label>

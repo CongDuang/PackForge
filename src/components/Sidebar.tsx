@@ -24,47 +24,23 @@ function BrandMark() {
   )
 }
 
-function NavIcon({ page }: { page: PageId }) {
-  const common = 'h-5 w-5 shrink-0'
-  if (page === 'workbench') {
-    return (
-      <svg aria-hidden className={common} viewBox="0 0 24 24" fill="none">
-        <path
-          d="M3 8h18v3.2H3z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-        <path d="M6 11.2V19M18 11.2V19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    )
-  }
-  if (page === 'jdk') {
-    return (
-      <svg aria-hidden className={common} viewBox="0 0 24 24" fill="none">
-        <path
-          d="M5 9h10v5.5A3.5 3.5 0 0 1 11.5 18h-3A3.5 3.5 0 0 1 5 14.5V9z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M15 11h1.6a2.2 2.2 0 0 1 0 4.4H15"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <path
-          d="M8 5.4c.4.8.4 1.3 0 2.1M11 5.4c.4.8.4 1.3 0 2.1"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-    )
-  }
+function WorkbenchIcon() {
   return (
-    <svg aria-hidden className={common} viewBox="0 0 24 24" fill="none">
+    <svg aria-hidden className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M3 8h18v3.2H3z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M6 11.2V19M18 11.2V19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function SettingsIcon() {
+  return (
+    <svg aria-hidden className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none">
       <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.6" />
       <path
         d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
@@ -79,9 +55,10 @@ function NavIcon({ page }: { page: PageId }) {
 type SidebarProps = {
   current: PageId
   onNavigate: (page: PageId) => void
+  onOpenSettings: () => void
 }
 
-export default function Sidebar({ current, onNavigate }: SidebarProps) {
+export default function Sidebar({ current, onNavigate, onOpenSettings }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
 
   useEffect(() => {
@@ -103,6 +80,13 @@ export default function Sidebar({ current, onNavigate }: SidebarProps) {
       return next
     })
   }
+
+  const footBtn = [
+    'flex w-full cursor-pointer items-center rounded-md text-xs outline-none',
+    'hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]',
+    'focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+    collapsed ? 'justify-center px-2 py-2' : 'gap-2 px-3 py-2',
+  ].join(' ')
 
   return (
     <aside
@@ -144,25 +128,30 @@ export default function Sidebar({ current, onNavigate }: SidebarProps) {
                   : 'text-[var(--text-muted)] hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]',
               ].join(' ')}
             >
-              <NavIcon page={id} />
+              <WorkbenchIcon />
               {!collapsed ? <span className="truncate">{label}</span> : null}
             </button>
           )
         })}
       </nav>
-      <div className="border-t border-[var(--border)] p-2">
+      <div className="space-y-1 border-t border-[var(--border)] p-2">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="设置"
+          title="设置"
+          className={[footBtn, 'text-[var(--text-muted)]'].join(' ')}
+        >
+          <SettingsIcon />
+          {!collapsed ? <span>设置</span> : null}
+        </button>
         <button
           type="button"
           onClick={toggleCollapsed}
           aria-expanded={!collapsed}
           aria-label={collapsed ? '展开侧栏' : '折叠侧栏'}
           title={collapsed ? '展开侧栏' : '折叠侧栏'}
-          className={[
-            'flex w-full cursor-pointer items-center rounded-md text-xs text-[var(--text-muted)] outline-none',
-            'hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]',
-            'focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
-            collapsed ? 'justify-center px-2 py-2' : 'gap-2 px-3 py-2',
-          ].join(' ')}
+          className={[footBtn, 'text-[var(--text-muted)]'].join(' ')}
         >
           <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none">
             {collapsed ? (

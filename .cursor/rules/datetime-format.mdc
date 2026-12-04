@@ -1,0 +1,16 @@
+---
+description: 界面上的日期和时间统一用 yyyy-MM-dd 与 HH:mm:ss
+alwaysApply: true
+---
+
+# 日期时间展示
+
+界面上出现的日期、时间只用这一种写法，本地时区，不要用 `toLocaleString` / `toLocaleDateString` / `toLocaleTimeString`。
+
+- 只需要哪一天：`yyyy-MM-dd`，例如 `2026-12-04`
+- 同一天里比较先后：`HH:mm:ss`，例如 `09:07:03`
+- 跨天又要看时刻（产物修改时间、记录）：`yyyy-MM-dd HH:mm:ss`
+
+走 `src/shared/formatDateTime.ts` 的 `formatDateTime`，不要在组件里另写一套。
+
+文件名不能含 `:`。产物重名戳 `yyyyMMdd_HHmmss`、日志文件 `packforge-yyyyMMdd.log` 不是界面展示，不要改成带分隔符的格式。

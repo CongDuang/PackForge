@@ -46,7 +46,6 @@ export type PackforgeApi = {
   listRecentProjects: () => Promise<Result<ProjectRef[]>>
   openProject: (projectPath: string) => Promise<Result<ProjectValidation>>
   removeRecentProject: (id: string) => Promise<Result<void>>
-  pinRecentProject: (id: string, pinned: boolean) => Promise<Result<void>>
   listModules: (
     projectPath: string,
   ) => Promise<Result<{ modules: string[]; defaultModule: string; parseWarning?: string }>>
@@ -102,6 +101,8 @@ export type PackforgeApi = {
   showItemInFolder: (path: string) => Promise<Result<void>>
   /** 切换开发者工具（特殊触发；dev / 正式包均可用） */
   toggleDevTools: () => Promise<Result<void>>
+  /** 用系统浏览器打开项目仓库，不在应用窗口里加载 */
+  openProjectRepo: () => Promise<Result<void>>
   listAdbDevices: (
     projectPath: string,
   ) => Promise<Result<{ devices: AdbDevice[]; aaptAvailable: boolean }>>

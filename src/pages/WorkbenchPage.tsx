@@ -64,7 +64,6 @@ export default function WorkbenchPage() {
   const signingEditorOpen = useWorkbenchStore((s) => s.signingEditorOpen)
   const logExpanded = useWorkbenchStore((s) => s.logExpanded)
   const logHeight = useWorkbenchStore((s) => s.logHeight)
-  const artifactsExpanded = useWorkbenchStore((s) => s.artifactsExpanded)
   const cleanBeforeBuild = useWorkbenchStore((s) => s.cleanBeforeBuild)
 
   const logBufferRef = useRef<LogLine[]>([])
@@ -187,7 +186,6 @@ export default function WorkbenchPage() {
       } else if (e.status === 'succeeded') {
         s.setBanner('构建成功')
         s.setLastError(null)
-        s.setArtifactsExpanded(true)
         void refreshArtifacts().then((items) => {
           if (items && items.length === 0) {
             const text = formatUserError('E_ARTIFACT_NONE', '构建成功但未扫到产物')
@@ -209,10 +207,6 @@ export default function WorkbenchPage() {
       flushLogs()
     }
   }, [enqueueLog, flushLogs, refreshArtifacts])
-
-  useEffect(() => {
-    useWorkbenchStore.getState().setArtifactsExpanded(false)
-  }, [project?.path])
 
   useEffect(() => {
     if (!project) {
@@ -549,41 +543,9 @@ export default function WorkbenchPage() {
 
   return (
     <div ref={rootRef} className="relative flex h-full min-h-0 flex-col gap-3">
-      {banner ? (
-        <div
-          role="status"
-          className="shrink-0 rounded-md border border-[var(--border)] bg-[var(--bg-panel)] px-3 py-2 text-xs leading-5 text-[var(--text-primary)]"
-        >
-          {banner}
-        </div>
-      ) : null}
-      {!artifactsExpanded ? (
-        <button
-          type="button"
-          className={[
-            'absolute right-0 z-20 flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs text-[var(--text-primary)] shadow-sm outline-none hover:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
-            banner ? 'top-12' : 'top-0',
-          ].join(' ')}
-          onClick={() => useWorkbenchStore.getState().setArtifactsExpanded(true)}
-          title="展开产物"
-          aria-label="展开产物"
-        >
-          产物
-          {artifacts.length > 0 ? (
-            <span className="rounded bg-[var(--accent)]/20 px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent)]">
-              {artifacts.length}
-            </span>
-          ) : null}
-        </button>
-      ) : null}
-      <div
-        className={[
-          'grid min-h-0 flex-1 gap-3',
-          artifactsExpanded ? 'grid-cols-[minmax(0,1fr)_320px]' : 'grid-cols-1',
-        ].join(' ')}
-      >
-        <div className="flex min-h-0 flex-col gap-3 overflow-auto">
-          <div className="relative space-y-3" aria-busy={running}>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-3">
+        <div className="relative min-h-0" aria-busy={running}>
+          <div className="h-full overflow-auto">
             <div className={running ? 'pointer-events-none select-none' : undefined}>
               <ProjectPicker
                 project={project}
@@ -650,71 +612,71 @@ export default function WorkbenchPage() {
                 </div>
               ) : null}
             </div>
-            {running ? (
+          </div>
+          {running ? (
+            <div
+              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--bg-base)]/75 backdrop-blur-[1px]"
+              role="status"
+              aria-live="polite"
+            >
               <div
-                className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-md bg-[var(--bg-base)]/75 backdrop-blur-[1px]"
-                role="status"
-                aria-live="polite"
-              >
-                <div
-                  className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]"
-                  aria-hidden
-                />
-                <p className="text-sm font-medium text-[var(--text-primary)]">构建中…</p>
-                <p className="text-xs text-[var(--text-muted)]">配置已锁定，完成后可再修改</p>
-              </div>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary" disabled={!canStart} onClick={() => void handleStart()}>
-              开始打包
-            </Button>
-            <Button disabled={!running} onClick={() => void handleCancel()}>
-              取消
-            </Button>
-            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--text-muted)] select-none">
-              <input
-                type="checkbox"
-                checked={cleanBeforeBuild}
-                disabled={running}
-                onChange={(event) =>
-                  useWorkbenchStore.getState().setCleanBeforeBuild(event.target.checked)
-                }
+                className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]"
+                aria-hidden
               />
-              打包前 clean
-            </label>
-            <span className="font-mono text-xs text-[var(--accent)]">
-              {cleanBeforeBuild ? `clean ${taskNamePreview}` : taskNamePreview}
-            </span>
-            {!syncGate.ok ? (
-              <span className="text-xs text-[var(--warn)]">
-                {formatUserError(syncGate.error.code, syncGate.error.message)}
-              </span>
-            ) : running ? (
-              <span className="text-xs text-[var(--text-muted)]">构建中…</span>
-            ) : (
-              <span className="text-xs text-[var(--text-muted)]">预检通过，可以打包</span>
-            )}
-          </div>
+              <p className="text-sm font-medium text-[var(--text-primary)]">构建中…</p>
+              <p className="select-none text-xs text-[var(--text-muted)]">配置已锁定，完成后可再修改</p>
+            </div>
+          ) : null}
         </div>
-        {artifactsExpanded ? (
-          <ArtifactsPanel
-            items={artifacts}
-            selectedPaths={selectedArtifactPaths}
-            showAll={showAllArtifacts}
-            notice={artifactNotice}
-            onCollapse={() => useWorkbenchStore.getState().setArtifactsExpanded(false)}
-            onToggleShowAll={actions.setShowAllArtifacts}
-            onSelectionChange={actions.setSelectedArtifactPaths}
-            onRefresh={() => void refreshArtifacts()}
-            onCopyToFolder={() => void copyToFolder()}
-            onReveal={(p) => void reveal(p)}
-            onInstall={(p) => setInstallApkPath(p)}
+        <ArtifactsPanel
+          items={artifacts}
+          selectedPaths={selectedArtifactPaths}
+          showAll={showAllArtifacts}
+          notice={artifactNotice}
+          onToggleShowAll={actions.setShowAllArtifacts}
+          onSelectionChange={actions.setSelectedArtifactPaths}
+          onRefresh={() => void refreshArtifacts()}
+          onCopyToFolder={() => void copyToFolder()}
+          onReveal={(p) => void reveal(p)}
+          onInstall={(p) => setInstallApkPath(p)}
+        />
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        {running ? (
+          <Button variant="danger" onClick={() => void handleCancel()}>
+            取消
+          </Button>
+        ) : (
+          <Button variant="primary" disabled={!canStart} onClick={() => void handleStart()}>
+            开始
+          </Button>
+        )}
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--text-muted)] select-none">
+          <input
+            type="checkbox"
+            checked={cleanBeforeBuild}
+            disabled={running}
+            onChange={(event) =>
+              useWorkbenchStore.getState().setCleanBeforeBuild(event.target.checked)
+            }
           />
+          打包前 clean
+        </label>
+        <span className="font-mono text-xs text-[var(--accent)]">
+          {cleanBeforeBuild ? `clean ${taskNamePreview}` : taskNamePreview}
+        </span>
+        {syncGate.ok ? (
+          <span className="select-none text-xs text-[var(--text-muted)]">
+            {running ? '构建中…' : '预检通过，可以打包'}
+          </span>
         ) : null}
       </div>
       <BuildLogPanel
         lines={logLines}
+        notice={
+          banner ??
+          (!syncGate.ok ? formatUserError(syncGate.error.code, syncGate.error.message) : undefined)
+        }
         statusText={running ? 'running' : buildStatus === 'idle' ? undefined : buildStatus}
         expanded={logExpanded}
         height={Math.min(logHeight, maxLogHeight)}

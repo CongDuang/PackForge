@@ -7,6 +7,8 @@ export const PRODUCT_NAME_BY_LOCALE = {
 export const PRODUCT_NAME = PRODUCT_NAME_BY_LOCALE.zh
 export const PRODUCT_SLOGAN = '本地锻造，不上云'
 
+export const PROJECT_REPO_URL = 'https://github.com/CongDuang/PackForge'
+
 /** 关于页固定披露（语义不可删，可微调标点）。 */
 export const PRIVACY_POINTS = [
   '本应用不上传签名、不上传工程源码',

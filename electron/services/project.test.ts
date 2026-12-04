@@ -6,7 +6,6 @@ import { afterEach, describe, it } from 'node:test'
 import {
   MAX_RECENT_PROJECTS,
   normalizePastedPath,
-  pinRecentProjectInList,
   removeRecentProjectFromList,
   upsertRecentProject,
   validateProject,
@@ -139,7 +138,7 @@ describe('recent list', () => {
     pinned,
   })
 
-  it('moves existing path to front of its pin group and caps at 20', () => {
+  it('moves an existing path to the front and caps at 20', () => {
     const items = Array.from({ length: 20 }, (_, i) => sample(`/p/${i}`, i))
     const next = upsertRecentProject(items, {
       path: '/p/3',
@@ -165,7 +164,7 @@ describe('recent list', () => {
     assert.equal(next.some((item) => item.path === '/p/0'), false)
   })
 
-  it('keeps pinned items first when opening another project', () => {
+  it('orders by last opened time and ignores a stored pin flag', () => {
     const items = [sample('/pinned', 1, true), sample('/old', 2, false)]
     const next = upsertRecentProject(items, {
       path: '/new',
@@ -173,15 +172,12 @@ describe('recent list', () => {
       wrapperKind: 'gradlew',
       settingsFile: 'settings.gradle',
     }, 10)
-    assert.deepEqual(next.map((item) => item.path), ['/pinned', '/new', '/old'])
+    assert.deepEqual(next.map((item) => item.path), ['/new', '/old', '/pinned'])
   })
 
-  it('pins and removes by id', () => {
+  it('removes by id', () => {
     const items = [sample('/a', 1), sample('/b', 2)]
-    const pinned = pinRecentProjectInList(items, '/a', true)
-    assert.equal(pinned[0]?.path, '/a')
-    assert.equal(pinned[0]?.pinned, true)
-    const removed = removeRecentProjectFromList(pinned, '/a')
+    const removed = removeRecentProjectFromList(items, '/a')
     assert.deepEqual(removed.map((item) => item.path), ['/b'])
   })
 })

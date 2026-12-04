@@ -21,7 +21,7 @@ function recentSubmenu(): MenuItemConstructorOptions[] {
     return [{ label: '暂无最近项目', enabled: false }]
   }
   return recent.slice(0, 12).map((item) => ({
-    label: item.pinned ? `★ ${item.displayName}` : item.displayName,
+    label: item.displayName,
     toolTip: item.path,
     click: () => sendToRenderer(EVENT_CHANNELS.menuOpenRecent, item.path),
   }))

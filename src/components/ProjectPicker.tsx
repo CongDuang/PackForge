@@ -12,6 +12,9 @@ function formatError(code: string, message: string): string {
   return `${code}：${message}`
 }
 
+/** 少于此数仍用垂直列表；达到后改成按宽度自动分列的卡片。 */
+const RECENT_GRID_AT = 5
+
 type ProjectPickerProps = {
   project?: ProjectValidation | null
   onProjectChange?: (project: ProjectValidation | null) => void
@@ -28,6 +31,7 @@ export default function ProjectPicker({
   const [current, setCurrent] = useState<ProjectValidation | null>(project)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const [recentQuery, setRecentQuery] = useState('')
 
   useEffect(() => {
     setCurrent(project ?? null)
@@ -96,17 +100,6 @@ export default function ProjectPicker({
     if (!picked.data) return
     setPathValue(picked.data)
     await openPath(picked.data)
-  }
-
-  async function pinItem(item: ProjectRef) {
-    const api = packforgeApi()
-    if (!api) return
-    const result = await api.pinRecentProject(item.id, !item.pinned)
-    if (!result.ok) {
-      setNotice({ kind: 'error', text: result.error.message })
-      return
-    }
-    await refreshRecent()
   }
 
   async function removeItem(item: ProjectRef) {
@@ -178,70 +171,172 @@ export default function ProjectPicker({
       </div>
 
       {current ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <p className="min-w-0 flex-1 font-mono text-xs leading-5 text-[var(--text-muted)]">
-            {current.settingsFile} · {current.wrapperCommand}
-          </p>
-          <Button className="shrink-0 px-2 py-1 text-xs" onClick={() => onEditSigning?.()}>
-            编辑签名
-          </Button>
-        </div>
+        <p className="mt-2 font-mono text-xs leading-5 text-[var(--text-muted)]">
+          {current.settingsFile} · {current.wrapperCommand}
+        </p>
       ) : null}
 
-      <div className="mt-4">
-        <h3 className="text-xs font-medium text-[var(--text-muted)]">最近打开</h3>
-        {recent.length === 0 ? (
-          <p className="mt-2 select-none text-xs text-[var(--text-muted)]">还没有最近项目</p>
-        ) : (
-          <ul className="mt-2 space-y-1">
-            {recent.map((item) => {
-              const active = current?.path === item.path
-              return (
-                <li
-                  key={item.id}
-                  className={[
-                    'flex items-center gap-2 rounded-md border-l-2 px-2 py-1.5',
-                    active
-                      ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_16%,var(--bg-panel))]'
-                      : 'border-transparent hover:bg-[var(--bg-base)]',
-                  ].join(' ')}
-                >
-                  <button
-                    type="button"
-                    className="min-w-0 flex-1 cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                    onClick={() => void openPath(item.path)}
-                  >
-                    <span className="block truncate text-sm text-[var(--text-primary)]">
-                      {item.pinned ? '★ ' : ''}
-                      {item.displayName}
-                    </span>
-                    <span className="block truncate font-mono text-[11px] text-[var(--text-muted)]">
-                      {item.path}
-                    </span>
-                  </button>
-                  <Button
-                    className="shrink-0 px-2 py-1 text-xs"
-                    onClick={() => void editSigningFor(item)}
-                  >
-                    编辑签名
-                  </Button>
-                  <IconButton
-                    icon={item.pinned ? 'unpin' : 'pin'}
-                    label={item.pinned ? '取消置顶' : '置顶'}
-                    onClick={() => void pinItem(item)}
-                  />
-                  <IconButton
-                    tone="danger"
-                    icon="trash"
-                    label="移除"
-                    onClick={() => void removeItem(item)}
-                  />
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
+      <RecentProjects
+        items={recent}
+        currentPath={current?.path}
+        query={recentQuery}
+        onQueryChange={setRecentQuery}
+        onOpen={(item) => void openPath(item.path)}
+        onEditSigning={(item) => void editSigningFor(item)}
+        onRemove={(item) => void removeItem(item)}
+      />
     </section>
+  )
+}
+
+function RecentProjects({
+  items,
+  currentPath,
+  query,
+  onQueryChange,
+  onOpen,
+  onEditSigning,
+  onRemove,
+}: {
+  items: ProjectRef[]
+  currentPath?: string
+  query: string
+  onQueryChange: (value: string) => void
+  onOpen: (item: ProjectRef) => void
+  onEditSigning: (item: ProjectRef) => void
+  onRemove: (item: ProjectRef) => void
+}) {
+  const needle = query.trim().toLowerCase()
+  const dense = items.length >= RECENT_GRID_AT
+  const shown = needle
+    ? items.filter(
+        (item) =>
+          item.displayName.toLowerCase().includes(needle) ||
+          item.path.toLowerCase().includes(needle),
+      )
+    : items
+
+  return (
+    <div className="@container mt-4">
+      <h3 className="text-xs font-medium text-[var(--text-muted)]">最近打开</h3>
+      {items.length === 0 ? (
+        <p className="mt-2 select-none text-xs text-[var(--text-muted)]">还没有最近项目</p>
+      ) : (
+        <>
+          {dense ? (
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              placeholder="按名称或路径筛选"
+              aria-label="筛选最近项目"
+              className="mt-2 h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg-base)] px-2 text-xs text-[var(--text-primary)] outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            />
+          ) : null}
+          {shown.length === 0 ? (
+            <p className="mt-2 select-none text-xs text-[var(--text-muted)]">没有匹配的项目</p>
+          ) : (
+            <ul
+              className={
+                dense
+                  ? 'mt-2 grid grid-cols-1 gap-2 @min-[460px]:grid-cols-2 @min-[680px]:grid-cols-3 @min-[904px]:grid-cols-4'
+                  : 'mt-2 space-y-1'
+              }
+            >
+              {shown.map((item) => {
+                const active = currentPath === item.path
+                return (
+                  <li
+                    key={item.id}
+                    className={[
+                      dense
+                        ? 'relative rounded-md border p-2'
+                        : 'flex items-center gap-2 rounded-md border-l-2 px-2 py-1.5',
+                      active
+                        ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_16%,var(--bg-panel))]'
+                        : dense
+                          ? 'border-[var(--border)] hover:bg-[var(--bg-base)]'
+                          : 'border-transparent hover:bg-[var(--bg-base)]',
+                    ].join(' ')}
+                  >
+                    {dense ? (
+                      <button
+                        type="button"
+                        title={item.path}
+                        aria-label={`打开 ${item.displayName}`}
+                        className="absolute inset-0 z-0 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                        onClick={() => onOpen(item)}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        title={item.path}
+                        className="min-w-0 flex-1 cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                        onClick={() => onOpen(item)}
+                      >
+                        <span className="block truncate text-sm text-[var(--text-primary)]">
+                          {item.displayName}
+                        </span>
+                        <span className="block truncate font-mono text-[11px] text-[var(--text-muted)]">
+                          {item.path}
+                        </span>
+                      </button>
+                    )}
+                    {dense ? (
+                      <div className="pointer-events-none relative z-10">
+                        <span className="block truncate text-sm text-[var(--text-primary)]">
+                          {item.displayName}
+                        </span>
+                        <PathTail path={item.path} />
+                      </div>
+                    ) : null}
+                    <div
+                      className={
+                        dense
+                          ? 'pointer-events-none relative z-10 mt-1.5 flex items-center gap-1'
+                          : 'flex shrink-0 items-center gap-1'
+                      }
+                    >
+                      <Button
+                        className="pointer-events-auto shrink-0 px-2 py-1 text-xs"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onEditSigning(item)
+                        }}
+                      >
+                        编辑签名
+                      </Button>
+                      <IconButton
+                        className="pointer-events-auto"
+                        tone="danger"
+                        icon="trash"
+                        label="移除"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onRemove(item)
+                        }}
+                      />
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+/** 单行路径，放不下时省略开头，留下目录末尾。 */
+function PathTail({ path }: { path: string }) {
+  return (
+    <span
+      title={path}
+      className="block overflow-hidden text-left font-mono text-[11px] leading-5 text-ellipsis whitespace-nowrap text-[var(--text-muted)]"
+      style={{ direction: 'rtl' }}
+    >
+      <bdi style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}>{path}</bdi>
+    </span>
   )
 }

@@ -10,6 +10,8 @@ export type LogLine = {
 type BuildLogPanelProps = {
   lines: LogLine[]
   statusText?: string
+  /** 工作台提示，显示在标题行 */
+  notice?: string
   expanded: boolean
   height: number
   onToggleExpanded: () => void
@@ -22,6 +24,7 @@ type BuildLogPanelProps = {
 export default function BuildLogPanel({
   lines,
   statusText,
+  notice,
   expanded,
   height,
   onToggleExpanded,
@@ -99,9 +102,27 @@ export default function BuildLogPanel({
         />
       ) : null}
       <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-2">
-        <h2 className="text-sm font-medium text-[var(--text-primary)]">构建日志</h2>
-        {statusText ? <span className="text-xs text-[var(--text-muted)]">{statusText}</span> : null}
-        <div className="ml-auto flex items-center gap-2">
+        <h2 className="shrink-0 text-sm font-medium text-[var(--text-primary)]">构建日志</h2>
+        {statusText ? (
+          <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">{statusText}</span>
+        ) : null}
+        {notice ? (
+          <p
+            role="status"
+            title={notice}
+            className={[
+              'min-w-0 flex-1 truncate text-xs',
+              notice === '构建成功' || notice.startsWith('已')
+                ? 'text-[var(--accent)]'
+                : 'text-[var(--warn)]',
+            ].join(' ')}
+          >
+            {notice}
+          </p>
+        ) : (
+          <span className="flex-1" />
+        )}
+        <div className="flex shrink-0 items-center gap-2">
           {expanded ? (
             <>
               <input
@@ -116,7 +137,7 @@ export default function BuildLogPanel({
             </>
           ) : null}
           <IconButton
-            icon={expanded ? 'collapse' : 'expand'}
+            icon={expanded ? 'expand' : 'collapse'}
             label={expanded ? '折叠' : '展开'}
             onClick={onToggleExpanded}
           />

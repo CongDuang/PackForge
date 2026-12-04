@@ -94,7 +94,7 @@ ArtifactItem {
 | `getSettings` / `setSettings` | F04 |
 | `pickDirectory` | F05 等 |
 | `pickFile` | F09（追加） |
-| `validateProject` / `listRecentProjects` / `openProject` / `removeRecentProject` / `pinRecentProject` | F05 |
+| `validateProject` / `listRecentProjects` / `openProject` / `removeRecentProject` | F05 |
 | `listModules` | F06 |
 | `discoverVariants` / `previewTaskName` | F07 |
 | `listJdks` / `importJdk` / `removeJdk` / `setDefaultJdk` | F08 |

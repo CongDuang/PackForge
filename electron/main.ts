@@ -1,4 +1,5 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
+import { PROJECT_REPO_URL } from '../src/shared/about.ts'
 import path from 'node:path'
 import { existsSync } from 'node:fs'
 import { registerIpcHandlers } from './ipc/register'
@@ -29,6 +30,18 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: true,
     },
+  })
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url === PROJECT_REPO_URL) void shell.openExternal(PROJECT_REPO_URL)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (event, url) => {
+    const devServer = process.env.VITE_DEV_SERVER_URL
+    const inApp = devServer ? url.startsWith(devServer) : url.startsWith('file:')
+    if (inApp) return
+    event.preventDefault()
+    if (url === PROJECT_REPO_URL) void shell.openExternal(PROJECT_REPO_URL)
   })
 
   win.webContents.on('preload-error', (_event, preloadPath, error) => {

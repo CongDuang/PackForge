@@ -21,7 +21,6 @@ const api: PackforgeApi = {
   listRecentProjects: () => invoke('listRecentProjects'),
   openProject: (projectPath) => invoke('openProject', projectPath),
   removeRecentProject: (id) => invoke('removeRecentProject', id),
-  pinRecentProject: (id, pinned) => invoke('pinRecentProject', id, pinned),
   listModules: (projectPath) => invoke('listModules', projectPath),
   discoverVariants: (projectPath, module, jdkId) => invoke('discoverVariants', projectPath, module, jdkId),
   cancelVariantDiscovery: () => invoke('cancelVariantDiscovery'),
@@ -81,6 +80,7 @@ const api: PackforgeApi = {
   copyArtifactsToFolder: (paths, targetDir) => invoke('copyArtifactsToFolder', paths, targetDir),
   showItemInFolder: (path) => invoke('showItemInFolder', path),
   toggleDevTools: () => invoke('toggleDevTools'),
+  openProjectRepo: () => invoke('openProjectRepo'),
   listAdbDevices: (projectPath) => invoke('listAdbDevices', projectPath),
   installApk: (input) => invoke('installApk', input),
 }

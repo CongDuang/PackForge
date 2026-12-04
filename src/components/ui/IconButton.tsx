@@ -1,27 +1,24 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
-export type IconName = 'pin' | 'unpin' | 'trash' | 'copy' | 'clear' | 'collapse' | 'expand' | 'refresh'
+export type IconName =
+  | 'trash'
+  | 'copy'
+  | 'clear'
+  | 'collapse'
+  | 'expand'
+  | 'refresh'
+  | 'selectAll'
+  | 'invert'
+  | 'folderIn'
+  | 'close'
 
 type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   label: string
   icon: IconName
-  tone?: 'default' | 'danger' | 'plain'
+  tone?: 'default' | 'danger' | 'plain' | 'accent' | 'warn' | 'primary'
 }
 
 const icons: Record<IconName, ReactNode> = {
-  pin: (
-    <>
-      <path d="M12 17v5" />
-      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z" />
-    </>
-  ),
-  unpin: (
-    <>
-      <path d="M12 17v5" />
-      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z" />
-      <path d="M4 4 20 20" />
-    </>
-  ),
   trash: (
     <>
       <path d="M3 6h18" />
@@ -50,6 +47,32 @@ const icons: Record<IconName, ReactNode> = {
       <path d="M21 3v5h-5" />
     </>
   ),
+  selectAll: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="m8 12 2.5 2.5L16 9" />
+    </>
+  ),
+  invert: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M12 3v18" />
+      <path d="M12 8h6M12 12h6M12 16h6" />
+    </>
+  ),
+  close: (
+    <>
+      <path d="M6 6 18 18" />
+      <path d="M18 6 6 18" />
+    </>
+  ),
+  folderIn: (
+    <>
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <path d="M12 10v6" />
+      <path d="m9 13 3 3 3-3" />
+    </>
+  ),
 }
 
 export default function IconButton({
@@ -73,7 +96,13 @@ export default function IconButton({
           ? 'h-6 w-6 text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:ring-[var(--accent)]'
           : tone === 'danger'
             ? 'h-8 w-8 rounded-md border border-[var(--danger)]/50 text-[var(--danger)] hover:bg-[var(--danger)]/10 focus-visible:ring-[var(--danger)]'
-            : 'h-8 w-8 rounded-md border border-[var(--border)] bg-[var(--bg-panel)] text-[var(--text-primary)] hover:bg-[var(--bg-base)] focus-visible:ring-[var(--accent)]',
+            : tone === 'accent'
+              ? 'h-8 w-8 rounded-md border border-[var(--accent)]/60 bg-[var(--accent)]/15 text-[var(--accent)] hover:bg-[var(--accent)]/25 focus-visible:ring-[var(--accent)]'
+              : tone === 'warn'
+                ? 'h-8 w-8 rounded-md border border-[var(--warn)]/60 bg-[var(--warn)]/15 text-[var(--warn)] hover:bg-[var(--warn)]/25 focus-visible:ring-[var(--warn)]'
+                : tone === 'primary'
+                  ? 'h-8 w-8 rounded-md bg-[var(--accent)] text-[var(--bg-base)] hover:bg-[var(--accent-dim)] focus-visible:ring-[var(--accent)]'
+                  : 'h-8 w-8 rounded-md border border-[var(--border)] bg-[var(--bg-panel)] text-[var(--text-primary)] hover:bg-[var(--bg-base)] focus-visible:ring-[var(--accent)]',
         className,
       ].join(' ')}
       {...props}

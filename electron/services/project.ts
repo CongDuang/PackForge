@@ -110,10 +110,7 @@ export function validateProject(
 }
 
 export function sortRecentProjects(items: ProjectRef[]): ProjectRef[] {
-  return [...items].sort((a, b) => {
-    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
-    return b.lastOpenedAt - a.lastOpenedAt
-  })
+  return [...items].sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
 }
 
 export function upsertRecentProject(items: ProjectRef[], validation: ProjectValidation, now = Date.now()): ProjectRef[] {
@@ -128,23 +125,7 @@ export function upsertRecentProject(items: ProjectRef[], validation: ProjectVali
         pinned: false,
       }
   const others = items.filter((item) => item.path !== validation.path)
-  return capRecentProjects(sortRecentProjects([next, ...others]), next.path)
-}
-
-function capRecentProjects(items: ProjectRef[], keepPath: string): ProjectRef[] {
-  if (items.length <= MAX_RECENT_PROJECTS) return items
-  const keep = items.filter((item) => item.path === keepPath)
-  const rest = items.filter((item) => item.path !== keepPath)
-  const pinned = rest.filter((item) => item.pinned)
-  const unpinned = rest.filter((item) => !item.pinned)
-  const budget = MAX_RECENT_PROJECTS - keep.length
-  const pinnedTake = pinned.slice(0, budget)
-  const unpinnedTake = unpinned.slice(0, budget - pinnedTake.length)
-  return sortRecentProjects([...keep, ...pinnedTake, ...unpinnedTake])
-}
-
-export function pinRecentProjectInList(items: ProjectRef[], id: string, pinned: boolean): ProjectRef[] {
-  return sortRecentProjects(items.map((item) => (item.id === id ? { ...item, pinned } : item)))
+  return sortRecentProjects([next, ...others]).slice(0, MAX_RECENT_PROJECTS)
 }
 
 export function removeRecentProjectFromList(items: ProjectRef[], id: string): ProjectRef[] {

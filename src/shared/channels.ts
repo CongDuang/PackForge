@@ -10,7 +10,6 @@ export const INVOKE_METHODS = [
   'listRecentProjects',
   'openProject',
   'removeRecentProject',
-  'pinRecentProject',
   'listModules',
   'discoverVariants',
   'cancelVariantDiscovery',
@@ -31,6 +30,7 @@ export const INVOKE_METHODS = [
   'copyArtifactsToFolder',
   'showItemInFolder',
   'toggleDevTools',
+  'openProjectRepo',
   'listAdbDevices',
   'installApk',
 ] as const

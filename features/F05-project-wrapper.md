@@ -34,7 +34,7 @@ type ProjectValidation = {
 `validateProject(path): Result<ProjectValidation>`  
 `openProject(path): Result<ProjectValidation>` — 校验成功则写入/更新 `projects.recent`  
 `listRecentProjects(): Result<ProjectRef[]>`  
-`removeRecentProject(id)` / `pinRecentProject(id, pinned)`
+`removeRecentProject(id)`
 
 ### 3.2 识别算法（必须实现）
 
@@ -46,13 +46,13 @@ type ProjectValidation = {
 
 ### 3.3 最近列表
 
-- 最多 20 条；再打开已存在路径则更新 `lastOpenedAt` 并移到合理顺序（置顶项保持 pinned 优先）。
+- 最多 20 条；再打开已存在路径则更新 `lastOpenedAt` 并按最近打开时间排序。旧数据里的 `pinned` 不再影响顺序。
 - `displayName` 默认取目录 basename。
 
 ## 4. 实现规格
 
 1. 主进程服务：`electron/services/project.ts`。
-2. 工作台顶部：路径展示、「选择项目…」「打开」；最近列表可点开、置顶、移除。
+2. 工作台顶部：路径展示、「选择项目…」「打开」；最近列表可点开、移除。达到 5 条后改为可筛选的卡片，列数随宽度变化且最多 4 列，整张卡片可打开，路径单行并优先保留末尾，不单独滚动。编辑签名只在最近条目上。
 3. 粘贴路径支持去引号、trim。
 4. 单元测试（Node）：用临时目录 fixture 覆盖「有 settings+gradlew」「缺 wrapper」「缺 settings」；Windows 用例可用 mock `process.platform`。
 
@@ -74,7 +74,7 @@ pnpm dev    # 选真实/伪造工程目录，错误码与成功路径符合预�
 
 - [x] Mac/Linux 逻辑使用 `gradlew`；代码中 Windows 分支使用 `gradlew.bat`
 - [x] 缺 Wrapper / settings 时阻断并返回正确错误码
-- [x] 最近 20 条、置顶/移除可用
+- [x] 最近 20 条、移除可用；不提供置顶
 - [x] 无全局 `gradle` 回退
 - [x] 有单元测试覆盖核心识别分支
 

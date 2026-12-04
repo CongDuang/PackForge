@@ -25,10 +25,8 @@
 | id | 中文标签 |
 |----|----------|
 | `workbench` | 工作台 |
-| `jdk` | JDK 管理 |
-| `settings` | 设置 |
 
-默认页：`workbench`。（v1.4：已移除独立 `signing` 签名管理页，签名在工作台按工程绑定。）
+默认页：`workbench`。设置改为侧栏底部入口弹窗；JDK 并入设置目录。（v1.4：已移除独立 `signing` 签名管理页，签名在工作台按工程绑定。）
 
 ### 3.2 CSS 变量（名称与色值冻结，见 PRD §6.3）
 
@@ -51,15 +49,15 @@
 ### 3.4 工作台占位结构
 
 ```text
-侧栏 | 主区（项目条占位 + 配置占位 + 开始打包按钮禁用） | 产物面板占位
+侧栏 | 主区（项目条占位 + 配置占位，开始按钮固定在日志上方） | 右侧固定产物面板
      | 构建日志占位
 ```
 
 ## 4. 实现规格
 
 1. 用 Zustand 或 React state 管理「当前页面」即可（完整 store 在 F03）。
-2. 侧栏：三项可点击切换；当前项用 `--accent` 高亮。
-3. 各页先放标题 + 一句占位说明（工程师语气，勿「魔法上云」）。
+2. 侧栏主项仅工作台；设置在底部折叠按钮上方，点击打开弹窗。
+3. 工作台先放标题 + 一句占位说明（工程师语气，勿「魔法上云」）。
 4. 全局背景 `--bg-base`，面板 `--bg-panel`，分割线 `--border`。
 5. 主进程 `BrowserWindow` 的 `title` 与 HTML `<title>` 同步正式标题。
 6. 口号可在设置页关于区占位：`本地锻造，不上云`（完整关于在 F04）。
@@ -68,19 +66,19 @@
 
 | 操作 | 路径 |
 |------|------|
-| 新建 | `src/components/Sidebar.tsx`、`src/pages/WorkbenchPage.tsx`、`src/pages/JdkPage.tsx`、`src/pages/SettingsPage.tsx`、`src/layout/AppShell.tsx` |
+| 新建 | `src/components/Sidebar.tsx`、`src/pages/WorkbenchPage.tsx`、`src/pages/SettingsPage.tsx`、`src/layout/AppShell.tsx`；JDK 段见 `src/components/JdkSettingsSection.tsx` |
 | 修改 | `src/App.tsx`、`src/index.css`、`electron/main.ts`（窗口标题） |
 
 ## 6. 自检
 
 ```bash
 pnpm dev
-# 点击三个侧栏项，页面切换正常；标题栏文案正确；深色主题可读
+# 侧栏仅工作台；点设置打开弹窗；标题栏文案正确；深色主题可读
 ```
 
 ## 7. 验收清单
 
-- [x] 四页可切换，默认工作台
+- [x] 侧栏工作台为默认；设置为底部弹窗
 - [x] 色板变量已应用，对比度可读
 - [x] 工作台可见三栏/日志占位布局
 - [x] 窗口标题为「匠包 — 本地 Android 打包工作台」
